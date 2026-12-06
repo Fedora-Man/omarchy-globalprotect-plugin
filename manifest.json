@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "fedoraman.globalprotect",
+  "name": "GlobalProtect VPN",
+  "version": "2.1.0",
+  "author": "Fedora-Man",
+  "license": "MIT",
+  "description": "Full GUI for GlobalProtect VPN (gpclient): SAML connect via gpauth, live tunnel state, session info, settings, and quick toggle from the Omarchy bar.",
+  "homepage": "https://github.com/Fedora-Man/omarchy-globalprotect-plugin",
+  "repository": "https://github.com/Fedora-Man/omarchy-globalprotect-plugin",
+  "keywords": [
+    "vpn",
+    "globalprotect",
+    "gpclient",
+    "openconnect",
+    "network"
+  ],
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "GlobalProtect",
+    "description": "Connect/disconnect GlobalProtect VPN, show live status and session, edit connection settings.",
+    "category": "Network",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "portal": "",
+      "useBrowser": false,
+      "asGateway": false,
+      "useHip": false,
+      "hipWrapper": "/usr/lib/openconnect/hipreport.sh",
+      "fixOpenssl": false,
+      "refreshIntervalSec": 60,
+      "debug": false
+    },
+    "schema": [
+      {
+        "key": "portal",
+        "type": "string",
+        "label": "Portal server",
+        "defaultValue": ""
+      },
+      {
+        "key": "useBrowser",
+        "type": "boolean",
+        "label": "Sign in with your default browser",
+        "defaultValue": false
+      },
+      {
+        "key": "asGateway",
+        "type": "boolean",
+        "label": "Connect as gateway",
+        "defaultValue": false
+      },
+      {
+        "key": "useHip",
+        "type": "boolean",
+        "label": "Send HIP report",
+        "defaultValue": false
+      },
+      {
+        "key": "hipWrapper",
+        "type": "string",
+        "label": "HIP wrapper script (empty: built-in)",
+        "defaultValue": "/usr/lib/openconnect/hipreport.sh"
+      },
+      {
+        "key": "fixOpenssl",
+        "type": "boolean",
+        "label": "OpenSSL legacy compatibility mode",
+        "defaultValue": false
+      },
+      {
+        "key": "refreshIntervalSec",
+        "type": "integer",
+        "label": "Backup status poll (seconds)",
+        "min": 5,
+        "max": 3600,
+        "step": 5,
+        "defaultValue": 60
+      },
+      {
+        "key": "debug",
+        "type": "boolean",
+        "label": "Debug logging (shell log, no secrets)",
+        "defaultValue": false
+      }
+    ]
+  }
+}
