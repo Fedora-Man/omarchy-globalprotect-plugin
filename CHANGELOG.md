@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.1 — 2026-12-06
+
+### Fixed
+- Qt 6.12 compatibility: palette colors are referenced as `Commons.Color.*`,
+  since Qt 6.12's own `Color` type shadows a bare `Color`.
+
+### Added
+- `preview.png` screenshot of the panel for the marketplace listing.
+
 ## 2.1.0 — 2026-12-06
 
 ### Added
