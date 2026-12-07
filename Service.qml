@@ -89,6 +89,12 @@ Item {
   readonly property string sessionFile: runtimeDir !== "" ? runtimeDir + "/omarchy-globalprotect/session.json" : ""
 
   property bool _authCancelled: false
+  // Disconnect pressed while `gpclient connect` is still running: it runs as
+  // root and can't be killed from here, so the disconnect waits for it.
+  property bool _disconnectAfterConnect: false
+  // When the last disconnect returned; a probe started before then can't
+  // say whether the tunnel went down.
+  property double _disconnectDoneMs: 0
   property string _pendingUsername: ""
   property bool _sessionLoaded: false
 
@@ -153,11 +159,24 @@ Item {
       authProcess.running = false
       return
     }
-    if (disconnectProcess.running) return
+    if (disconnectProcess.running || _disconnectAfterConnect) return
     if (vpnState === "disconnected" || vpnState === "offline") return
     vpnState = "disconnecting"
-    actionStatus = "Disconnecting…"
     lastError = ""
+    // The connect's result must not land after this disconnect and report
+    // the VPN as connected: queue the disconnect behind it instead.
+    if (connectProcess.running) {
+      _disconnectAfterConnect = true
+      connectWatchdog.stop()
+      actionStatus = "Disconnecting once the connection attempt ends…"
+      return
+    }
+    startDisconnect()
+  }
+
+  function startDisconnect() {
+    vpnState = "disconnecting"
+    actionStatus = "Disconnecting…"
     disconnectProcess.command = ["pkexec", "gpclient", "disconnect", "--wait", "15"]
     disconnectProcess.running = true
   }
@@ -222,6 +241,22 @@ Item {
     connectWatchdog.stop()
     var info = Model.parseGpclientLog(log)
     debug("connect exit=" + exitCode + " gateway=" + info.gateway)
+    if (_disconnectAfterConnect) {
+      _disconnectAfterConnect = false
+      _pendingUsername = ""
+      // Exit 0 means a tunnel came up: take it down before reporting
+      // anything. Otherwise nothing was started (or polkit was dismissed),
+      // and another prompt would only be in the way; the probe has the
+      // final word either way.
+      if (exitCode === 0) {
+        startDisconnect()
+      } else {
+        vpnState = "disconnected"
+        actionStatus = ""
+        probeDebounce.restart()
+      }
+      return
+    }
     if (exitCode !== 0) {
       vpnState = "disconnected"
       actionStatus = ""
@@ -243,12 +278,13 @@ Item {
 
   function handleDisconnectFinished(exitCode) {
     actionStatus = ""
+    _disconnectDoneMs = Date.now()
     if (exitCode !== 0) {
       lastError = Model.pkexecError(exitCode) || "Disconnect failed (exit " + exitCode + ")"
       // Let the probe decide what is really up.
       vpnState = "disconnected"
     } else {
-      vpnState = "disconnected"
+      // Stay "disconnecting" until the probe confirms the tunnel is gone.
       clearDetails()
       clearSession()
     }
@@ -258,6 +294,10 @@ Item {
   function handleProbe(exitCode, text) {
     if (exitCode !== 0) return
     var p = Model.parseProbe(text)
+    if (vpnState === "disconnecting" && !busy && statusProcess.startedMs < _disconnectDoneMs) {
+      probeDebounce.restart()
+      return
+    }
     if (p.running && p.ip !== "") {
       connectedIp = p.ip
       connectedInterface = p.iface
@@ -265,7 +305,12 @@ Item {
       else if (connectedAtMs === 0) connectedAtMs = Date.now()
       // The auth/connect flow owns its own transitions; a disconnect in
       // flight must not be overridden by a tunnel that is still going away.
-      if (vpnState !== "connected" && vpnState !== "authenticating" && vpnState !== "disconnecting") {
+      if (vpnState === "disconnecting" && !busy) {
+        // gpclient disconnect returned but the tunnel is still there.
+        vpnState = "connected"
+        actionStatus = ""
+        lastError = "The VPN is still up after disconnecting"
+      } else if (vpnState !== "connected" && vpnState !== "authenticating" && vpnState !== "disconnecting") {
         vpnState = "connected"
         actionStatus = ""
         lastError = ""
@@ -275,7 +320,7 @@ Item {
     } else if (p.running) {
       // gpclient is running but no tunnel address yet: a connect started in a
       // terminal, or a reconnect after a network change.
-      if (!transitional) {
+      if (!transitional || (vpnState === "disconnecting" && !busy)) {
         vpnState = "connecting"
         connectedIp = ""
       }
@@ -335,6 +380,7 @@ Item {
   // readable), how long it has run, and IPv4 addresses on tun*/gpd* links.
   Process {
     id: statusProcess
+    property double startedMs: 0
     stdout: StdioCollector { id: statusStdout; waitForEnd: true }
     onExited: function(exitCode) { root.handleProbe(exitCode, String(statusStdout.text || "")) }
   }
@@ -353,6 +399,7 @@ Item {
   function startStatusProbe() {
     if (!installed || statusProcess.running) return
     statusProcess.command = ["sh", "-c", probeScript, "sh", lockFile]
+    statusProcess.startedMs = Date.now()
     statusProcess.running = true
   }
 

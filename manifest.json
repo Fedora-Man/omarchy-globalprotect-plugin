@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "fedoraman.globalprotect",
   "name": "GlobalProtect VPN",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "author": "Fedora-Man",
   "license": "MIT",
   "description": "Full GUI for GlobalProtect VPN (gpclient): SAML connect via gpauth, live tunnel state, session info, settings, and quick toggle from the Omarchy bar.",

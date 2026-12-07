@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.2 — 2026-12-07
+
+### Fixed
+- Disconnecting while the tunnel was still being set up could leave the VPN
+  connected and the panel saying so. The disconnect now waits for the
+  connection attempt to finish, then takes the tunnel down.
+- After a disconnect the panel shows "Disconnected" only once the tunnel is
+  confirmed gone. If it is still up, the panel says so.
+
 ## 2.1.1 — 2026-12-06
 
 ### Fixed
