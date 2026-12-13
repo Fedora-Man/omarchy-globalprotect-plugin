@@ -271,7 +271,9 @@ Panel {
                   id: powerSwitch
                   visible: gp.installed
                   checked: gp.active
-                  busy: gp.busy || gp.transitional
+                  // Sign-in is cancellable (disconnect() closes gpauth), so the
+                  // switch must stay clickable while authenticating.
+                  busy: (gp.busy || gp.transitional) && gp.vpnState !== "authenticating"
                   hasCursor: header.ringVisible
                   foreground: hero.foreground
                   onHovered: function(on) { if (on) { root.cursorActive = true; root.focusSection = "header" } }
@@ -297,6 +299,16 @@ Panel {
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
             wrapMode: Text.WordWrap
+          }
+
+          // ---------- cancel a pending sign-in ----------
+          Button {
+            visible: gp.vpnState === "authenticating"
+            text: "Cancel sign-in"
+            iconText: "󰅖"
+            foreground: root.foreground
+            bordered: true
+            onClicked: gp.disconnect()
           }
 
           // ---------- not installed ----------
