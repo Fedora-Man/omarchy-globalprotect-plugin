@@ -215,7 +215,10 @@ Item {
     if (_authCancelled) {
       _authCancelled = false
       vpnState = "disconnected"
-      actionStatus = ""
+      // The browser tab outlives gpauth: if the sign-in there still
+      // completes, its callback finds nothing waiting and xdg-open dumps
+      // the raw globalprotectcallback: URL into a fallback browser.
+      actionStatus = useBrowser ? "Sign-in cancelled — close the sign-in tab in your browser" : ""
       lastError = ""
       return
     }
