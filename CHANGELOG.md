@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.3 — 2026-12-13
+
+### Fixed
+- A sign-in could not be cancelled: the power switch ignored clicks while
+  signing in, and the Disconnect button only appears once connected. The
+  switch now cancels a pending sign-in, and the panel shows a "Cancel
+  sign-in" button while signing in.
+
+### Changed
+- After cancelling a browser sign-in, the panel says to close the sign-in
+  tab. The tab outlives the cancel; if it still completes, the callback has
+  nothing to deliver to.
+
 ## 2.1.2 — 2026-12-07
 
 ### Fixed
